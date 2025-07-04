@@ -41,6 +41,6 @@ class ApiConfig {
 
   static String get fulldriverlist => '$baseUrl/api/drivers/';
   static String get userprofile => '$baseUrl/api/user/profile/';
- static String get jobapplication => '$baseUrl /api/job-application-request/job/';
- static String get sendingrequest => '$baseUrl /api/job-application/request/';
+ static String get jobapplication => '$baseUrl/api/job-application-request/job/';
+ static String get sendingrequest => '$baseUrl/api/job-application/request/';
 }

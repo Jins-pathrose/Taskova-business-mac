@@ -2434,7 +2434,7 @@ class _InstatJobPostState extends State<InstatJobPost> {
 
   Future<Map<String, dynamic>?> _checkInstantJobPostingLimits() async {
     try {
-      final url = Uri.parse('${ApiConfig.baseUrl}/api/job-posts/create/');
+      final url = Uri.parse('${ApiConfig.baseUrl}/api/job-posts/status/');
       final response = await http.get(url, headers: _getAuthHeaders());
 
       if (response.statusCode == 200) {
