@@ -171,9 +171,9 @@ class _PostcodeSearchWidgetState extends State<PostcodeSearchWidget> {
 
   Future<void> _searchByPostcode(String postcode) async {
     if (postcode.isEmpty) {
-      _showErrorDialog(
-        appLanguage.get('postcode_empty') ?? 'Please enter a postcode',
-      );
+      // _showErrorDialog(
+      //   appLanguage.get('postcode_empty') ?? 'Please enter a postcode',
+      // );
       return;
     }
 

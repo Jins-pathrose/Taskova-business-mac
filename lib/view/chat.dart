@@ -71,7 +71,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
 Future<void> _fetchChatRoomFromJobRequest(int jobRequestId) async {
   final response = await http.get(
-    Uri.parse('$baseUrl/api/job-requests/$jobRequestId/accept/'),
+    Uri.parse('$baseUrl/api/job-requests/$jobRequestId/'),
     headers: _getAuthHeaders(),
   );
 
@@ -253,7 +253,7 @@ Future<void> _fetchChatRoomFromJobRequest(int jobRequestId) async {
     try {
       _channel = WebSocketChannel.connect(
         Uri.parse(
-          'ws://192.168.20.29:8001/ws/chat/$_chatRoomId/?token=$_authToken',
+          'ws://taskova.co.uk:8009/ws/chat/$_chatRoomId/?token=$_authToken',
         ),
       );
 

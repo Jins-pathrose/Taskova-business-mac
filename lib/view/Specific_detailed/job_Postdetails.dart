@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:jithin/view/Specific_detailed/applied_job.dart';
-import 'package:jithin/view/Specific_detailed/requesting_driver.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 
 class JobPostDetailsPage extends StatefulWidget {
   final int jobId;
@@ -197,10 +197,10 @@ class _JobPostDetailsPageState extends State<JobPostDetailsPage>
                           ),
                           text: 'Applied Jobs',
                         ),
-                        Tab(
-                          icon: Icon(Icons.local_shipping_outlined, size: 20),
-                          text: 'Driver List',
-                        ),
+                        // Tab(
+                        //   icon: Icon(Icons.local_shipping_outlined, size: 20),
+                        //   text: 'Driver List',
+                        // ),
                       ],
                     ),
                   ),
@@ -224,19 +224,19 @@ class _JobPostDetailsPageState extends State<JobPostDetailsPage>
                                   subscription: jobData!['subscription_plan_name']?.toString(),
                         ),
                         // Driver List Tab
-                        DriverListPage(
-                          jobId: widget.jobId,
-                          authToken: _authToken!,
-                          businessID:
-                              jobData!['business_detail']?['id']?.toInt(),
-                          businessLatitude:
-                              jobData!['business_detail']?['latitude']
-                                  ?.toDouble(),
-                          businessLongitude:
-                              jobData!['business_detail']?['longitude']
-                                  ?.toDouble(),
-                           subscription: jobData!['subscription_plan_name']?.toString(),
-                        ),
+                        // DriverListPage(
+                        //   jobId: widget.jobId,
+                        //   authToken: _authToken!,
+                        //   businessID:
+                        //       jobData!['business_detail']?['id']?.toInt(),
+                        //   businessLatitude:
+                        //       jobData!['business_detail']?['latitude']
+                        //           ?.toDouble(),
+                        //   businessLongitude:
+                        //       jobData!['business_detail']?['longitude']
+                        //           ?.toDouble(),
+                        //    subscription: jobData!['subscription_plan_name']?.toString(),
+                        // ),
                       ],
                     ),
                   ),

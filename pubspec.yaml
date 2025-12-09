@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+4
+version: 1.0.0+12
 
 environment:
   sdk: ^3.7.2
@@ -62,6 +62,11 @@ dependencies:
   geolocator: ^14.0.1
   firebase_messaging: ^15.2.7
   get: ^4.7.2
+  flutter_local_notifications: ^19.2.1
+  audioplayers: ^6.5.1
+  animated_notch_bottom_bar: ^1.0.3
+  flutter_image_compress: ^2.4.0
+  path_provider: ^2.1.1
 
 dev_dependencies:
   flutter_test:
@@ -96,8 +101,15 @@ flutter:
       - assets/success.json
       - assets/loader.json
       - assets/logout.png
-      - assets/AppIcon~ipad.png
       - assets/taskova-logo.png
+      - assets/toskova_icon.jpg
+      - assets/success.mp3
+      - assets/successfully-done.json
+      - assets/Check Mark.json
+      - assets/socialv no data.json
+      - assets/Succes 2.json
+      - assets/appicon.png
+      - assets/white-logo.png
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

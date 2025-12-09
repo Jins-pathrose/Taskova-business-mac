@@ -5,6 +5,7 @@ import 'package:jithin/Model/api_config.dart';
 import 'package:jithin/view/bottom_nav.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+
 class VerificationPendingPage extends StatefulWidget {
   const VerificationPendingPage({super.key});
 

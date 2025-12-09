@@ -4,8 +4,6 @@ import 'package:jithin/Model/colors.dart';
 import 'package:jithin/Model/otp.dart';
 import 'package:jithin/language/language_provider.dart';
 import 'package:provider/provider.dart';
-
-
 import 'login.dart';
 import '../Model/validator.dart';
 import 'package:http/http.dart' as http;

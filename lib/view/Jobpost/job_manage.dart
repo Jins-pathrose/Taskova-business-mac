@@ -4,7 +4,6 @@ import 'package:jithin/view/Jobpost/expired_jobs.dart';
 import 'package:jithin/view/Jobpost/mypost.dart';
 import 'package:jithin/view/bottom_nav.dart';
 
-
 class JobManagementPage extends StatefulWidget {
   final int initialTabIndex;
 
@@ -65,87 +64,74 @@ class _JobManagementPageState extends State<JobManagementPage>
               ],
             ),
             child: AppBar(
-              backgroundColor: Colors.transparent,
+              backgroundColor: Colors.white,
               elevation: 0,
-              leading: Container(
-                margin: const EdgeInsets.all(1),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_back_ios, size: 20),
-                  color: Colors.white,
-                  onPressed: () {
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(
-                        builder: (context) => HomePageWithBottomNav(),
-                      ),
-                      (Route<dynamic> route) =>
-                          false, // removes all previous routes
-                    );
-                  },
-                ),
+              surfaceTintColor: Colors.transparent,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                color: Colors.grey.shade700,
+                padding: EdgeInsets.zero,
+                onPressed: () {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (context) => HomePageWithBottomNav(),
+                    ),
+                    (Route<dynamic> route) => false,
+                  );
+                },
               ),
               title: const Text(
                 'Job Management',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: Color(0xFF1A1A1A),
                   fontSize: 20,
+                  letterSpacing: -0.5,
                 ),
               ),
               centerTitle: true,
-
               bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(50),
+                preferredSize: const Size.fromHeight(60),
                 child: Container(
                   margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                    horizontal: 20,
+                    vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(25),
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade200, width: 1.5),
                   ),
-
                   child: TabBar(
+                    physics: const BouncingScrollPhysics(),
                     controller: _tabController,
                     indicator: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.darkText.withOpacity(0.08),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      color: AppColors.primaryBlue,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-
-                    indicatorPadding: const EdgeInsets.symmetric(
-                      vertical: 1,
-                      horizontal: -15,
-                    ),
-                    labelColor: AppColors.primaryBlue,
-                    unselectedLabelColor: Colors.white,
-
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicatorPadding: const EdgeInsets.all(4),
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Colors.grey.shade600,
                     labelStyle: const TextStyle(
                       fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      fontSize: 14,
+                      letterSpacing: -0.3,
                     ),
                     unselectedLabelStyle: const TextStyle(
                       fontWeight: FontWeight.w500,
-                      fontSize: 13,
+                      fontSize: 14,
+                      letterSpacing: -0.3,
                     ),
+                    dividerColor: Colors.transparent,
                     tabs: [
                       Tab(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.work_outline, size: 16),
-                            const SizedBox(width: 6),
-                            Text('Active'),
+                            Icon(Icons.work_outline, size: 18),
+                            const SizedBox(width: 8),
+                            Text('Active Jobs'),
                           ],
                         ),
                       ),
@@ -153,8 +139,8 @@ class _JobManagementPageState extends State<JobManagementPage>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.schedule, size: 16),
-                            const SizedBox(width: 6),
+                            Icon(Icons.history, size: 18),
+                            const SizedBox(width: 8),
                             Text('Expired'),
                           ],
                         ),

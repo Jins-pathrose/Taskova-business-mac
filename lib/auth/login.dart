@@ -164,6 +164,8 @@ class _LoginState extends State<Login> {
 
           // Extract all necessary data from response
           String accessToken = responseData['access'] ?? "";
+          print("Access token: $accessToken");
+          print("Refresh token: ${responseData['refresh'] ?? ""}");
           String refreshToken = responseData['refresh'] ?? "";
           String name = responseData['name'] ?? "";
           String userId =
@@ -192,6 +194,9 @@ class _LoginState extends State<Login> {
               (Route<dynamic> route) => false,
             );
           } else {
+            print(accessToken);
+            print(refreshToken);
+            print('00000000000000000000000000000000000000000000000000000000000000000000000000000000');
            await checkAndNavigateBasedOnStatus(
   context: context,
   profileFillingPage: ProfileDetailFillingPage(),
@@ -518,7 +523,7 @@ class _LoginState extends State<Login> {
     required Color textColor,
   }) {
     return SizedBox(
-      width: 150,
+      width: MediaQuery.of(context).size.width * 0.4,
       height: 50,
       child: ElevatedButton.icon(
         onPressed: onPressed,

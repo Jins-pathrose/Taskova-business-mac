@@ -6,7 +6,6 @@ import 'package:jithin/auth/login.dart';
 
 
 
-
 class OTPVerificationScreen extends StatefulWidget {
   final String email;
 

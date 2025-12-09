@@ -53,16 +53,8 @@ class HiredDriverDetailsPopup extends StatelessWidget {
             Text(
               'British Citizen: ${driverData['is_british_citizen'] == true ? "Yes" : "No"}',
             ),
-            // SizedBox(height: 8),
-            // Text(
-            //   'Preferred Working Address:',
-            //   style: TextStyle(fontWeight: FontWeight.bold),
-            // ),
-            // Text(
-            //   driverData['preferred_working_address'] ?? 'Not Provided',
-            //   textAlign: TextAlign.center,
-            // ),
             SizedBox(height: 16),
+            if (driverData['status'] != 'completed')
             ElevatedButton.icon(
               onPressed: () async {
                 await onCancel();

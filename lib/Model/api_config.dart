@@ -14,7 +14,7 @@ class ApiConfig {
   }
 
   // Authentication endpoints
-  static String get loginUrl => '$baseUrl/api/login/';
+  static String get loginUrl => '$baseUrl/api/login/shopkeeper/';
   static String get registerUrl => '$baseUrl/api/register/';
   static String get logoutUrl => '$baseUrl/api/logout/';
   static String get googleUrl => '$baseUrl/social_auth/google-login/';
@@ -43,4 +43,6 @@ class ApiConfig {
   static String get userprofile => '$baseUrl/api/user/profile/';
  static String get jobapplication => '$baseUrl/api/job-application-request/job/';
  static String get sendingrequest => '$baseUrl/api/job-application/request/';
+ static String get jobrequests => '$baseUrl/api/job-requests/';
+//  static String get notificaionUrl => '$baseUrl/api/job-requests/143/';
 }

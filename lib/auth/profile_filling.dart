@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:jithin/Model/api_config.dart';
 import 'package:jithin/Model/colors.dart';
 import 'package:jithin/auth/registration.dart';
 import 'package:jithin/language/language_provider.dart';
 import 'package:jithin/view/busines%20management/business_detial_filling.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
@@ -62,27 +65,72 @@ class _ProfileDetailFillingPageState extends State<ProfileDetailFillingPage> {
   }
 
   Future<void> _pickImage() async {
-    try {
-      final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-      if (image != null) {
-        final File imageFile = File(image.path);
-        if (await imageFile.exists()) {
-          print("Image selected: ${image.path}");
-          setState(() {
-            _profileImage = imageFile;
-          });
-        } else {
-          print("Error: Selected image file does not exist at ${image.path}");
-          _showSnackbar("Selected image is invalid.", true);
-        }
+  try {
+    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+    if (image != null) {
+      final File imageFile = File(image.path);
+      if (await imageFile.exists()) {
+        print("Original image selected: ${image.path}");
+        
+        // Compress the image
+        final compressedImage = await _compressImage(imageFile);
+        
+        setState(() {
+          _profileImage = compressedImage;
+        });
       } else {
-        print("No image selected");
+        print("Error: Selected image file does not exist at ${image.path}");
+        _showSnackbar("Selected image is invalid.", true);
       }
-    } catch (e) {
-      print("Error picking image: $e");
-      _showSnackbar("Failed to pick image. Please try again.", true);
+    } else {
+      print("No image selected");
     }
+  } catch (e) {
+    print("Error picking image: $e");
+    _showSnackbar("Failed to pick image. Please try again.", true);
   }
+}
+
+Future<File> _compressImage(File imageFile) async {
+  try {
+    // Get the image file size before compression
+    final originalSize = await imageFile.length();
+    print("Original image size: ${originalSize ~/ 1024} KB");
+
+    // Compress the image
+    final compressedBytes = await FlutterImageCompress.compressWithFile(
+      imageFile.absolute.path,
+      minWidth: 800, // Maximum width
+      minHeight: 800, // Maximum height
+      quality: 70, // Quality percentage (0-100)
+      format: CompressFormat.jpeg, // Output format
+    );
+
+    if (compressedBytes != null) {
+      // Create a temporary file for the compressed image
+      final directory = await getTemporaryDirectory();
+      final compressedPath = '${directory.path}/compressed_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final compressedFile = File(compressedPath);
+      
+      // Write compressed bytes to file
+      await compressedFile.writeAsBytes(compressedBytes);
+      
+      // Get the compressed file size
+      final compressedSize = await compressedFile.length();
+      print("Compressed image size: ${compressedSize ~/ 1024} KB");
+      print("Compression ratio: ${(compressedSize / originalSize * 100).toStringAsFixed(1)}%");
+      
+      return compressedFile;
+    } else {
+      print("Compression failed, returning original image");
+      return imageFile;
+    }
+  } catch (e) {
+    print("Error compressing image: $e");
+    // Return original image if compression fails
+    return imageFile;
+  }
+}
 
   void _showSnackbar(String message, bool isError) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -94,7 +142,33 @@ class _ProfileDetailFillingPageState extends State<ProfileDetailFillingPage> {
       ),
     );
   }
-
+Future<void> _clearAllDataAndExit() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    
+    // Clear all stored data
+    await prefs.remove('access_token');
+    await prefs.remove('refresh_token');
+    await prefs.remove('user_email');
+    await prefs.remove('user_name');
+    await prefs.remove('user_id');
+    await prefs.remove('user_role');
+    await prefs.remove('logged_in_email');
+    await prefs.remove('user_profile_picture'); // Add this if exists
+    
+    print("All user data cleared successfully");
+  } catch (e) {
+    print("Error clearing data: $e");
+  } finally {
+  if (Platform.isAndroid) {
+    // Android: Exit the app
+    SystemNavigator.pop();
+  } else if (Platform.isIOS) {
+    // iOS: Cannot exit — send user to LoginPage instead
+    exit(0);
+  }
+}
+}
   // Updated _submitProfileDetails method to handle profile picture preservation
   Future<void> _submitProfileDetails() async {
     if (_formKey.currentState!.validate()) {
@@ -334,232 +408,244 @@ class _ProfileDetailFillingPageState extends State<ProfileDetailFillingPage> {
   Widget build(BuildContext context) {
     final appLanguage = Provider.of<AppLanguage>(context);
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: Text(
-          appLanguage.get('complete_profile'),
-          style: const TextStyle(color: Colors.white),
+    return WillPopScope(
+      onWillPop: () async {
+      await _clearAllDataAndExit();
+      return false; // Prevent default back behavior
+    },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white),
+            onPressed: () async {
+              await _clearAllDataAndExit();
+            },
+          ),
+          title: Text(
+            appLanguage.get('complete_profile'),
+            style: const TextStyle(color: Colors.white),
+          ),
+          backgroundColor: AppColors.primaryBlue,
+          elevation: 0,
+          centerTitle: true,
         ),
-        backgroundColor: AppColors.primaryBlue,
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 16.0,
-            ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const SizedBox(height: 20),
-
-                  // Profile image picker
-                  GestureDetector(
-                    onTap: _pickImage,
-                    child: Stack(
-                      children: [
-                        Container(
-                          height: 120,
-                          width: 120,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[200],
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.primaryBlue,
-                              width: 2,
-                            ),
-                          ),
-                          child: ClipOval(child: _buildProfileImage()),
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                            height: 36,
-                            width: 36,
+        body: SafeArea(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24.0,
+                vertical: 16.0,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const SizedBox(height: 20),
+      
+                    // Profile image picker
+                    GestureDetector(
+                      onTap: _pickImage,
+                      child: Stack(
+                        children: [
+                          Container(
+                            height: 120,
+                            width: 120,
                             decoration: BoxDecoration(
-                              color: AppColors.primaryBlue,
+                              color: Colors.grey[200],
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(
+                                color: AppColors.primaryBlue,
+                                width: 2,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.camera_alt,
-                              size: 20,
-                              color: Colors.white,
+                            child: ClipOval(child: _buildProfileImage()),
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Container(
+                              height: 36,
+                              width: 36,
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryBlue,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 2),
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt,
+                                size: 20,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  // Instructions text
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Text(
-                      appLanguage.get('profile_instructions'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 14),
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  // Name field
-                  TextFormField(
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return appLanguage.get('name_required');
-                      }
-                      String name = value.trim();
-                      if (name.length < 2) {
-                        return 'Name must be at least 2 characters';
-                      }
-                      if (!RegExp(r"^[a-zA-Z\s]+$").hasMatch(name)) {
-                        return 'Name can only contain letters and spaces';
-                      }
-                      return null;
-                    },
-                    controller: _nameController,
-                    decoration: InputDecoration(
-                      labelText: appLanguage.get('name'),
-                      hintText: appLanguage.get('enter_full_name'),
-                      prefixIcon: const Icon(
-                        Icons.person_outline,
-                        color: AppColors.secondaryBlue,
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey[50],
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: AppColors.lightBlue,
-                          width: 1,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: AppColors.primaryBlue,
-                          width: 2,
-                        ),
+                        ],
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Phone number field
-                  TextFormField(
-                     validator: (value) {
-    if (value == null || value.trim().isEmpty) {
-      return appLanguage.get('phone_required');
-    }
-
-    final phone = value.replaceAll(RegExp(r'\D'), ''); // Remove all non-digits
-
-    // Valid UK mobile numbers: start with '07' (local) or '447' (international)
-    final isValidUK = (phone.startsWith('07') && phone.length == 11) ||
-                      (phone.startsWith('447') && phone.length == 12);
-
-    if (!isValidUK) {
-      return 'Enter a valid UK mobile number';
-    }
-
-    return null;
-  },
-
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      labelText: appLanguage.get('phone'),
-                      hintText: '07123456789',
-                      hintStyle: TextStyle(
-                        color: Colors.grey.withOpacity(0.6), // Set opacity here
-                        fontSize: 14,
-                      ),
-                      prefixIcon: Container(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.phone_outlined,
-                              color: AppColors.secondaryBlue,
-                            ),
-                            const SizedBox(width: 8),
-                            Text('🇬🇧', style: TextStyle(fontSize: 20)),
-                          ],
-                        ),
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey[50],
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: AppColors.lightBlue,
-                          width: 1,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: AppColors.primaryBlue,
-                          width: 2,
-                        ),
+      
+                    const SizedBox(height: 30),
+      
+                    // Instructions text
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: Text(
+                        appLanguage.get('profile_instructions'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey[600], fontSize: 14),
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  // Submit button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 55,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _submitProfileDetails,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBlue,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
+      
+                    const SizedBox(height: 30),
+      
+                    // Name field
+                    TextFormField(
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return appLanguage.get('name_required');
+                        }
+                        String name = value.trim();
+                        if (name.length < 2) {
+                          return 'Name must be at least 2 characters';
+                        }
+                        if (!RegExp(r"^[a-zA-Z\s]+$").hasMatch(name)) {
+                          return 'Name can only contain letters and spaces';
+                        }
+                        return null;
+                      },
+                      controller: _nameController,
+                      decoration: InputDecoration(
+                        labelText: appLanguage.get('name'),
+                        hintText: appLanguage.get('enter_full_name'),
+                        prefixIcon: const Icon(
+                          Icons.person_outline,
+                          color: AppColors.secondaryBlue,
+                        ),
+                        filled: true,
+                        fillColor: Colors.grey[50],
+                        border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: AppColors.lightBlue,
+                            width: 1,
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: AppColors.primaryBlue,
+                            width: 2,
+                          ),
                         ),
                       ),
-                      child:
-                          _isLoading
-                              ? const CircularProgressIndicator(
-                                color: Colors.white,
-                              )
-                              : Text(
-                                appLanguage.get('save_profile'),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
                     ),
-                  ),
-
-                  const SizedBox(height: 20),
-                ],
+      
+                    const SizedBox(height: 20),
+      
+                    // Phone number field
+                    TextFormField(
+                       validator: (value) {
+      if (value == null || value.trim().isEmpty) {
+        return appLanguage.get('phone_required');
+      }
+      
+      final phone = value.replaceAll(RegExp(r'\D'), ''); // Remove all non-digits
+      
+      // Valid UK mobile numbers: start with '07' (local) or '447' (international)
+      final isValidUK = (phone.startsWith('07') && phone.length == 11) ||
+                        (phone.startsWith('447') && phone.length == 12);
+      
+      if (!isValidUK) {
+        return 'Enter a valid UK mobile number';
+      }
+      
+      return null;
+        },
+      
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: appLanguage.get('phone'),
+                        hintText: '07123456789',
+                        hintStyle: TextStyle(
+                          color: Colors.grey.withOpacity(0.6), // Set opacity here
+                          fontSize: 14,
+                        ),
+                        prefixIcon: Container(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.phone_outlined,
+                                color: AppColors.secondaryBlue,
+                              ),
+                              const SizedBox(width: 8),
+                              Text('🇬🇧', style: TextStyle(fontSize: 20)),
+                            ],
+                          ),
+                        ),
+                        filled: true,
+                        fillColor: Colors.grey[50],
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: AppColors.lightBlue,
+                            width: 1,
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: AppColors.primaryBlue,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    ),
+      
+                    const SizedBox(height: 40),
+      
+                    // Submit button
+                    SizedBox(
+                      width: double.infinity,
+                      height: 55,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _submitProfileDetails,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryBlue,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child:
+                            _isLoading
+                                ? const CircularProgressIndicator(
+                                  color: Colors.white,
+                                )
+                                : Text(
+                                  appLanguage.get('save_profile'),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                      ),
+                    ),
+      
+                    const SizedBox(height: 20),
+                  ],
+                ),
               ),
             ),
           ),

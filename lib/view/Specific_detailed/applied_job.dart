@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:jithin/view/Specific_detailed/hired_driver.dart';
 import 'package:jithin/view/chat.dart';
+
 
 class AppliedJobsTab extends StatefulWidget {
   final int jobId;
@@ -31,7 +33,7 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
   bool _isLoading = true;
   List<dynamic> jobRequests = [];
   List<dynamic> filteredJobRequests = [];
-
+  Map<int, String> jobOTPs = {};
   // Filter variables
   String _selectedFilter = 'All';
   double _maxDistance = 30;
@@ -42,6 +44,14 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
   void initState() {
     super.initState();
     fetchJobRequests();
+    fetchJobRequests().then((_) {
+    // After fetching job requests, get OTPs for all accepted jobs
+    for (var req in jobRequests) {
+      if (req['status'] == 'accepted') {
+        _fetchOTP(req['job_request_id']);
+      }
+    }
+  });
   }
 
   Map<String, String> _getAuthHeaders() {
@@ -52,6 +62,7 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
   }
 
   Future<void> fetchJobRequests() async {
+    print('Fetching job requests for job ID: ${widget.jobId}');
     try {
       var request = http.Request(
         'GET',
@@ -153,23 +164,55 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
     });
   }
 
-  Future<void> _hireDriver(int jobRequestId) async {
-    final url = Uri.parse(
-      '${widget.baseUrl}/api/job-requests/$jobRequestId/accept/',
+ Future<void> _hireDriver(int jobRequestId) async {
+  print('Hire Request ID: $jobRequestId');
+  final url = Uri.parse(
+    '${widget.baseUrl}/api/job-requests/$jobRequestId/accept/',
+  );
+  try {
+    final response = await http.post(
+      url,
+      headers: _getAuthHeaders(),
+      body: json.encode({}),
     );
-    try {
-      final response = await http.post(
-        url,
-        headers: _getAuthHeaders(),
-        body: json.encode({}),
+    if (response.statusCode == 200) {
+      // After successful hire, fetch the OTP
+      await _fetchOTP(jobRequestId);
+      await fetchJobRequests();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Driver hired successfully!')),
       );
-      if (response.statusCode == 200) {
-        await fetchJobRequests();
-      }
-    } catch (e) {
-      print('Hire Error: $e');
     }
+  } catch (e) {
+    print('Hire Error: $e');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to hire driver: $e')),
+    );
   }
+}
+
+
+ Future<void> _fetchOTP(int jobRequestId) async {
+  print('Fetching OTP for job request $jobRequestId');
+  final url = Uri.parse(
+    '${widget.baseUrl}/api/job-requests/$jobRequestId/accept/',
+  );
+  try {
+    final response = await http.get(url, headers: _getAuthHeaders());
+    print('OTP Response: ${response.statusCode} - ${response.body}');
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('OTP Data: $data');
+      setState(() {
+        jobOTPs[jobRequestId] = data['otp'].toString();
+      });
+    } else {
+      print('OTP Fetch Error: ${response.reasonPhrase}');
+    }
+  } catch (e) {
+    print('OTP Fetch Exception: $e');
+  }
+}
 
   Future<void> _cancelJobRequest(int jobRequestId) async {
     final url = Uri.parse(
@@ -338,11 +381,13 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
                       else
                         ...filteredJobRequests.map((req) {
                           final bool isAccepted = req['status'] == 'accepted';
+                          final bool isCompleted = req['status'] == 'completed';
                           final bool isCancelled =
                               req['status'] == 'cancelled_by_shopkeeper' ||
                               req['status'] == 'cancelled_by_driver';
                           final int jobRequestId = req['job_request_id'];
                           final int driverId = req['driver_id'];
+                          final bool hasChatRoom = req['chat_room_id'] != null;
 
                           final String driverName =
                               req['driver_name'] ?? 'Unknown Driver';
@@ -392,7 +437,6 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
                                           ],
                                         ),
                                       ),
-
                                       if (isAccepted)
                                         Container(
                                           padding: EdgeInsets.symmetric(
@@ -445,12 +489,10 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
                                   Text(
                                     'Experience: ${req['driving_duration'] ?? 'Not specified'}',
                                   ),
-
                                   if (distance != null)
                                     Text(
                                       'Distance: ${distance.toStringAsFixed(1)} mi',
                                     ),
-
                                   Row(
                                     children: [
                                       Icon(
@@ -475,9 +517,77 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
                                     ],
                                   ),
 
-                                  // Text('Address: $preferredAddress', maxLines: 2, overflow: TextOverflow.ellipsis),
-                                  SizedBox(height: 12),
+                                  // Display OTP if available and driver is hired
                                   if (isAccepted)
+  Column(
+    children: [
+      if (jobOTPs.containsKey(jobRequestId))
+        Container(
+          margin: EdgeInsets.only(top: 8),
+          padding: EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.orange[50],
+            border: Border.all(color: Colors.orange),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.lock_outline,
+                color: Colors.orange[700],
+                size: 20,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'OTP: ',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.orange[700],
+                ),
+              ),
+              Text(
+                jobOTPs[jobRequestId]!,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.orange[800],
+                  letterSpacing: 2,
+                ),
+              ),
+              Spacer(),
+              GestureDetector(
+                onTap: () {
+                  Clipboard.setData(
+                    ClipboardData(text: jobOTPs[jobRequestId]!),
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('OTP copied to clipboard')),
+                  );
+                },
+                child: Icon(
+                  Icons.copy,
+                  color: Colors.orange[700],
+                  size: 18,
+                ),
+              ),
+            ],
+          ),
+        )
+      else
+        ElevatedButton(
+          onPressed: () => _fetchOTP(jobRequestId),
+          child: Text('Get OTP'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.orange,
+          ),
+        ),
+      SizedBox(height: 8),
+    ],
+  ),
+
+                                  SizedBox(height: 12),
+                                  // Action buttons based on status
+                                  if (isAccepted || isCompleted)
                                     Row(
                                       children: [
                                         Expanded(
@@ -490,12 +600,16 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
                                                       (context) => ChatScreen(
                                                         jobRequestId:
                                                             jobRequestId,
+                                                            chatRoomId: req['chat_room_id']
                                                       ),
                                                 ),
                                               );
                                             },
                                             icon: Icon(Icons.chat),
                                             label: Text('Chat'),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.blue,
+                                            ),
                                           ),
                                         ),
                                         SizedBox(width: 8),
@@ -520,13 +634,16 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
                                                         await _cancelJobRequest(
                                                           req['job_request_id'],
                                                         );
-                                                        await fetchJobRequests(); // optional: refresh
+                                                        await fetchJobRequests();
                                                       },
                                                     ),
                                               );
                                             },
                                             icon: Icon(Icons.info_outline),
                                             label: Text('Details'),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.grey[600],
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -534,6 +651,35 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
                                   else if (!isCancelled)
                                     Row(
                                       children: [
+                                        // Chat button (show if chat_room_id exists)
+                                        if (hasChatRoom)
+                                          Expanded(
+                                            child: ElevatedButton.icon(
+                                              onPressed: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder:
+                                                        (context) => ChatScreen(
+                                                          jobRequestId:
+                                                              jobRequestId,
+                                                              chatRoomId: req['chat_room_id']
+                                                        ),
+                                                  ),
+                                                );
+                                                print(req['chat_room_id']);
+                                                print('555555555555555555555555555555555555555555555555');
+                                              },
+                                              icon: Icon(Icons.chat),
+                                              label: Text('Chat'),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: Colors.blue,
+                                              ),
+                                            ),
+                                          ),
+                                        // Add spacing if chat button exists
+                                        if (hasChatRoom) SizedBox(width: 8),
+                                        // Hire button
                                         Expanded(
                                           child: ElevatedButton.icon(
                                             onPressed:
@@ -541,7 +687,7 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
                                                             'Basic Plan' &&
                                                         distance != null &&
                                                         distance > 5)
-                                                    ? null // disables the button
+                                                    ? null
                                                     : () async {
                                                       await _hireDriver(
                                                         jobRequestId,
@@ -556,12 +702,13 @@ class _AppliedJobsTabState extends State<AppliedJobsTab> {
                                                           distance != null &&
                                                           distance > 5)
                                                       ? Colors.grey
-                                                      : null,
+                                                      : Colors.green,
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
+                                  // Premium upgrade message
                                   if (widget.subscription == 'Basic Plan' &&
                                       distance != null &&
                                       distance > 5)
