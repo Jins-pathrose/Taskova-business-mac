@@ -186,7 +186,7 @@ Future<File> _compressImage(File imageFile) async {
         'personal_profile[email]': _emailController.text.trim(),
         'personal_profile[phone_number]': _phoneController.text.trim(),
       });
-
+      print("Updating profile with name: ${_nameController.text.trim()}, email: ${_emailController.text.trim()}, phone: ${_phoneController.text.trim()}, image: ${_selectedImage?.path ?? 'No new image selected'}");
       if (_selectedImage != null) {
         request.files.add(
           await http.MultipartFile.fromPath(
@@ -199,10 +199,11 @@ Future<File> _compressImage(File imageFile) async {
       final response = await request.send().timeout(
         const Duration(seconds: 30),
       );
-
+print("Profile update response status: ${response.statusCode}");
       if (response.statusCode == 200) {
         final responseData = await http.Response.fromStream(response);
         final data = jsonDecode(responseData.body);
+        print('Profile updated successfully: $data');
 
         await _updateLocalStorage(data);
         _showSuccessSnackBar('Profile updated successfully!');

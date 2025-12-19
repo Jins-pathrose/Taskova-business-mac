@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:jithin/view/Jobpost/job_manage.dart';
+import 'package:jithin/view/bottom_nav.dart';
 import 'package:lottie/lottie.dart';
 import 'package:audioplayers/audioplayers.dart';
 
@@ -21,7 +22,7 @@ class _JobSuccessPageState extends State<JobSuccessPage> {
 
     Future.delayed(const Duration(seconds: 3), () {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const JobManagementPage()),
+        MaterialPageRoute(builder: (context) => const HomePageWithBottomNav()),
       );
     });
   }

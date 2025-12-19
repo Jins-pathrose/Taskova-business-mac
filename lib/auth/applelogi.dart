@@ -14,7 +14,6 @@ import 'package:provider/provider.dart';
 import '../language/language_provider.dart';
 
 class AppleAuthService {
-  
   /// Check if Apple Sign In is available on this device
   static Future<bool> isAppleSignInAvailable() async {
     return await SignInWithApple.isAvailable();
@@ -44,8 +43,11 @@ class AppleAuthService {
           AppleIDAuthorizationScopes.fullName,
         ],
         webAuthenticationOptions: WebAuthenticationOptions(
-          clientId: 'com.techfifo.taskova', // Replace with your actual client ID
-          redirectUri: Uri.parse('https://your-domain.com/auth/apple'), // Replace with your redirect URI
+          clientId:
+              'com.techfifo.taskova', // Replace with your actual client ID
+          redirectUri: Uri.parse(
+            'https://your-domain.com/auth/apple',
+          ), // Replace with your redirect URI
         ),
       );
 
@@ -79,7 +81,6 @@ class AppleAuthService {
         showErrorSnackbar: showErrorSnackbar,
         setLoadingState: setLoadingState,
       );
-
     } on SignInWithAppleAuthorizationException catch (e) {
       setLoadingState(false);
       _handleAppleSignInError(e, showErrorSnackbar);
@@ -103,10 +104,10 @@ class AppleAuthService {
   }) async {
     try {
       final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/social_auth/apple/'), // Adjust based on your API structure
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        Uri.parse(
+          '${ApiConfig.baseUrl}/social_auth/apple/',
+        ), // Adjust based on your API structure
+        headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'identity_token': identityToken,
           'authorization_code': authorizationCode,
@@ -123,7 +124,7 @@ class AppleAuthService {
         // Extract tokens and user data
         final tokens = responseData['tokens'];
         final user = responseData['user'];
-        
+
         String accessToken = tokens['access'] ?? '';
         String refreshToken = tokens['refresh'] ?? '';
         String userId = user['id']?.toString() ?? '';
@@ -143,7 +144,9 @@ class AppleAuthService {
         );
 
         // Show success message
-        showSuccessSnackbar(responseData['message'] ?? 'Apple Sign In successful!');
+        showSuccessSnackbar(
+          responseData['message'] ?? 'Apple Sign In successful!',
+        );
 
         // Navigate based on user status
         if (isNewUser) {
@@ -154,30 +157,29 @@ class AppleAuthService {
           );
         } else {
           await checkAndNavigateBasedOnStatus(
-  context: context,
-  profileFillingPage: ProfileDetailFillingPage(),
-  businessFillingPage: BusinessFormPage(),
-  verificationPendingPage: VerificationPendingPage(),
-  homePage: HomePageWithBottomNav(),
-);
-
+            context: context,
+            profileFillingPage: ProfileDetailFillingPage(),
+            businessFillingPage: BusinessFormPage(),
+            verificationPendingPage: VerificationPendingPage(),
+            homePage: HomePageWithBottomNav(),
+          );
         }
-
       } else {
         setLoadingState(false);
         final errorData = jsonDecode(response.body);
-        String errorMessage = errorData['error'] ?? 
-                             errorData['detail'] ?? 
-                             'Apple Sign In failed';
+        String errorMessage =
+            errorData['error'] ?? errorData['detail'] ?? 'Apple Sign In failed';
         showErrorSnackbar(errorMessage);
       }
-
     } catch (e) {
       setLoadingState(false);
       print('Backend Apple Sign In error: $e');
       showErrorSnackbar(
-        Provider.of<AppLanguage>(context, listen: false).get('connection_error') ??
-        'Connection error occurred'
+        Provider.of<AppLanguage>(
+              context,
+              listen: false,
+            ).get('connection_error') ??
+            'Connection error occurred',
       );
     }
   }
@@ -218,8 +220,8 @@ class AppleAuthService {
 
   /// Handle Apple Sign In specific errors
   void _handleAppleSignInError(
-    SignInWithAppleAuthorizationException error, 
-    Function(String) showErrorSnackbar
+    SignInWithAppleAuthorizationException error,
+    Function(String) showErrorSnackbar,
   ) {
     switch (error.code) {
       case AuthorizationErrorCode.canceled:

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:jithin/Model/api_config.dart';
+import 'package:jithin/view/bottom_nav.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -103,9 +104,16 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
                   (context) => StripePaymentPage(
                     checkoutUrl: checkoutUrl,
                     onPaymentComplete: () {
-                      Navigator.pop(context);
-                      showSnack('Payment completed successfully!');
-                    },
+                // Navigate to HomePageWithBottomNav and clear all previous routes
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => HomePageWithBottomNav(),
+                  ),
+                  (Route<dynamic> route) => false,
+                );
+                      showSnack('Payment successful');
+              },
                     onPaymentCancelled: () {
                       Navigator.pop(context);
                       showSnack('Payment cancelled');
@@ -113,6 +121,7 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
                   ),
             ),
           );
+
         } else {
           showSnack('No checkout URL received');
         }

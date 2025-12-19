@@ -90,7 +90,17 @@ class _JobPostDetailsPageState extends State<JobPostDetailsPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Job Post Details')),
+      backgroundColor: Colors.white, // ✅ Add this line
+      appBar: AppBar(
+        centerTitle: true,
+        backgroundColor: Colors.white, // (optional) make AppBar white
+        elevation: 0, // (optional) remove shadow
+        title: Image.asset(
+          'assets/taskova-logo.png',
+          height: 55,
+          fit: BoxFit.contain,
+        ),
+      ),
       body:
           _isLoading
               ? Center(child: CircularProgressIndicator())
@@ -99,7 +109,7 @@ class _JobPostDetailsPageState extends State<JobPostDetailsPage>
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Text(
-                    _errorMessage!,
+                    "Please check your internet connection and try again.",
                     style: TextStyle(color: Colors.red, fontSize: 16),
                     textAlign: TextAlign.center,
                   ),
@@ -115,92 +125,185 @@ class _JobPostDetailsPageState extends State<JobPostDetailsPage>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Job Info Card
                         Card(
+                          color: Colors.white,
+                          elevation: 0.5,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           child: Padding(
-                            padding: EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  jobData!['title'],
-                                  style: TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                // TITLE
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        jobData!['title'],
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ),
+                                    
+
+                                    _buildBusinessImage(
+                                      jobData!['business_detail']?['image'],
+                                    ),
+                                  ],
                                 ),
-                                SizedBox(height: 8),
-                                Text(jobData!['description']),
+
                                 SizedBox(height: 12),
-                                Text(
-                                  'Hourly Rate: \$${jobData!['hourly_rate']}/hr',
+
+                                // ROW 1 → Hourly & Per Delivery
+                                Row(
+                                  children: [
+                                    if (jobData!['hourly_rate'] != null &&
+                                        jobData!['hourly_rate']
+                                            .toString()
+                                            .trim()
+                                            .isNotEmpty)
+                                      Expanded(
+                                        child: _buildInfoRow(
+                                          Icons.timer_outlined,
+                                          "£${jobData!['hourly_rate']} per hour",
+                                        ),
+                                      ),
+
+                                    if (jobData!['hourly_rate'] != null &&
+                                        jobData!['hourly_rate']
+                                            .toString()
+                                            .trim()
+                                            .isNotEmpty &&
+                                        jobData!['per_delivery_rate'] != null &&
+                                        jobData!['per_delivery_rate']
+                                            .toString()
+                                            .trim()
+                                            .isNotEmpty)
+                                      SizedBox(width: 12),
+
+                                    if (jobData!['per_delivery_rate'] != null &&
+                                        jobData!['per_delivery_rate']
+                                            .toString()
+                                            .trim()
+                                            .isNotEmpty)
+                                      Expanded(
+                                        child: _buildInfoRow(
+                                          Icons.local_shipping_outlined,
+                                          "£${jobData!['per_delivery_rate']} per delivery",
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                                Text(
-                                  'Per Delivery: \$${jobData!['per_delivery_rate']}/del',
+
+                                SizedBox(height: 12),
+
+                                // ROW 2 → Date & Time
+                                Row(
+                                  children: [
+                                    // DATE
+                                    _buildInfoRow(
+                                      Icons.calendar_today_outlined,
+                                      jobData!['job_date'],
+                                    ),
+
+                                    // Divider
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
+                                      child: Container(
+                                        width: 1,
+                                        height: 16,
+                                        color: Colors.grey[300],
+                                      ),
+                                    ),
+
+                                    // TIME
+                                    _buildInfoRow(
+                                      Icons.access_time_outlined,
+                                      "${jobData!['start_time']} - ${jobData!['end_time']}",
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  'Time: ${jobData!['start_time']} - ${jobData!['end_time']}',
-                                ),
-                                Text(
-                                  'Benefits: ${(jobData!['complimentary_benefits'] as List).join(', ')}',
-                                ),
+
+                                // BENEFITS
+                                if (jobData!['complimentary_benefits'] !=
+                                        null &&
+                                    (jobData!['complimentary_benefits'] as List)
+                                        .isNotEmpty) ...[
+                                  SizedBox(height: 12),
+                                  _buildInfoRow(
+                                    Icons.card_giftcard_outlined,
+                                    (jobData!['complimentary_benefits'] as List)
+                                        .join(', '),
+                                  ),
+                                ],
+
+                                // ADDRESS (Always show if exists)
+                                if (jobData!['business_detail']?['address'] !=
+                                        null &&
+                                    jobData!['business_detail']!['address']
+                                        .toString()
+                                        .trim()
+                                        .isNotEmpty) ...[
+                                  SizedBox(height: 12),
+                                  _buildInfoRow(
+                                    Icons.location_city_rounded,
+                                    jobData!['business_detail']!['address'],
+                                  ),
+                                ],
                               ],
                             ),
                           ),
                         ),
-
-                        // Business Card
-                        // Card(
-                        //   child: Padding(
-                        //     padding: EdgeInsets.all(16),
-                        //     child: Column(
-                        //       crossAxisAlignment: CrossAxisAlignment.start,
-                        //       children: [
-                        //         Text(
-                        //           'Business: ${jobData!['business_detail']?['name'] ?? 'Unknown Business'}',
-                        //           style: TextStyle(
-                        //             fontSize: 16,
-                        //             fontWeight: FontWeight.bold,
-                        //           ),
-                        //         ),
-                        //         SizedBox(height: 4),
-                        //         Text(
-                        //           'Address: ${jobData!['business_detail']?['address'] ?? 'Address not available'}',
-                        //         ),
-                        //         if (jobData!['complimentary_benefits'] !=
-                        //                 null &&
-                        //             (jobData!['complimentary_benefits'] as List)
-                        //                 .isNotEmpty) ...[
-                        //           SizedBox(height: 8),
-
-                        //         ],
-                        //       ],
-                        //     ),
-                        //   ),
-                        // ),
                       ],
                     ),
                   ),
 
                   Container(
-                    color: Theme.of(context).scaffoldBackgroundColor,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: Colors.grey.shade200,
+                          width: 1,
+                        ),
+                      ),
+                    ),
                     child: TabBar(
                       controller: _tabController,
-                      labelColor: Theme.of(context).primaryColor,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Theme.of(context).primaryColor,
-                      tabs: const [
-                        Tab(
-                          icon: Icon(
-                            Icons.assignment_turned_in_outlined,
-                            size: 20,
-                          ),
-                          text: 'Applied Jobs',
+                      labelColor: Colors.blue.shade800,
+                      unselectedLabelColor: Colors.grey.shade600,
+                      indicator: UnderlineTabIndicator(
+                        borderSide: BorderSide(
+                          width: 3,
+                          color: Colors.blue.shade800,
                         ),
-                        // Tab(
-                        //   icon: Icon(Icons.local_shipping_outlined, size: 20),
-                        //   text: 'Driver List',
-                        // ),
+                        insets: EdgeInsets.symmetric(horizontal: 40),
+                      ),
+                      labelStyle: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                      tabs: [
+                        Tab(
+                          icon: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_circle_outline, size: 18),
+                              SizedBox(width: 8),
+                              Text('Applied Jobs',),
+                              SizedBox(width: 8),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -221,7 +324,8 @@ class _JobPostDetailsPageState extends State<JobPostDetailsPage>
                           businessLongitude:
                               jobData!['business_detail']?['longitude']
                                   ?.toDouble(),
-                                  subscription: jobData!['subscription_plan_name']?.toString(),
+                          subscription:
+                              jobData!['subscription_plan_name']?.toString(),
                         ),
                         // Driver List Tab
                         // DriverListPage(
@@ -242,6 +346,41 @@ class _JobPostDetailsPageState extends State<JobPostDetailsPage>
                   ),
                 ],
               ),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: Colors.grey[600]),
+        SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 14, color: Colors.black87),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBusinessImage(String? imageUrl) {
+    if (imageUrl == null || imageUrl.trim().isEmpty || imageUrl == "null") {
+      return Icon(Icons.store_mall_directory, size: 36, color: Colors.grey);
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: Image.network(
+        "https://taskova.co.uk$imageUrl",
+        height: 55,
+        width: 75,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) {
+          return Icon(Icons.store_mall_directory, size: 36, color: Colors.grey);
+        },
+      ),
     );
   }
 }

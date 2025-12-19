@@ -55,33 +55,20 @@ class _JobManagementPageState extends State<JobManagementPage>
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.secondaryBlue.withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              // boxShadow: [
+              //   BoxShadow(
+              //     color: AppColors.secondaryBlue.withOpacity(0.3),
+              //     blurRadius: 8,
+              //     offset: const Offset(0, 2),
+              //   ),
+              // ],
             ),
             child: AppBar(
               backgroundColor: Colors.white,
               elevation: 0,
               surfaceTintColor: Colors.transparent,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                color: Colors.grey.shade700,
-                padding: EdgeInsets.zero,
-                onPressed: () {
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(
-                      builder: (context) => HomePageWithBottomNav(),
-                    ),
-                    (Route<dynamic> route) => false,
-                  );
-                },
-              ),
               title: const Text(
-                'Job Management',
+                'My Jobs',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF1A1A1A),
@@ -97,21 +84,21 @@ class _JobManagementPageState extends State<JobManagementPage>
                     horizontal: 20,
                     vertical: 12,
                   ),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade200, width: 1.5),
-                  ),
+                  // decoration: BoxDecoration(
+                  //   color: Colors.grey.shade50,
+                  //   borderRadius: BorderRadius.circular(12),
+                  //   border: Border.all(color: Colors.grey.shade200, width: 1.5),
+                  // ),
                   child: TabBar(
                     physics: const BouncingScrollPhysics(),
                     controller: _tabController,
-                    indicator: BoxDecoration(
-                      color: AppColors.primaryBlue,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+                    // indicator: BoxDecoration(
+                    //   color: AppColors.primaryBlue,
+                    //   borderRadius: BorderRadius.circular(10),
+                    // ),
                     indicatorSize: TabBarIndicatorSize.tab,
                     indicatorPadding: const EdgeInsets.all(4),
-                    labelColor: Colors.white,
+                    labelColor: const Color.fromARGB(255, 0, 0, 0),
                     unselectedLabelColor: Colors.grey.shade600,
                     labelStyle: const TextStyle(
                       fontWeight: FontWeight.w600,

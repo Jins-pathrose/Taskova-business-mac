@@ -18,6 +18,10 @@ class _ExpiredJobsContentState extends State<ExpiredJobsContent> {
   String? _authToken;
   Map<int, bool> _jobRatingStatus = {};
   Map<int, bool> _isSubmittingRating = {};
+  String _activeTab = 'all';
+  List<dynamic> _filteredJobPosts = [];
+  List<dynamic>? _jobPosts;
+
 
   @override
   void initState() {
@@ -461,7 +465,147 @@ class _ExpiredJobsContentState extends State<ExpiredJobsContent> {
       ),
     );
   }
+Widget _buildJobTypeTabs(BuildContext context) {
+    final totalJobs = _jobPosts?.length ?? 0;
+    final instantJobs =
+        _jobPosts?.where((job) => job['is_scheduled'] == false).length ?? 0;
+    final scheduledJobs =
+        _jobPosts?.where((job) => job['is_scheduled'] == true).length ?? 0;
 
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.15),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildMaterialTab(
+            context: context,
+            label: 'All Jobs',
+            count: totalJobs,
+            isActive: _activeTab == 'all',
+            onTap: () {
+              setState(() {
+                _activeTab = 'all';
+                _filteredJobPosts = _jobPosts ?? [];
+              });
+            },
+          ),
+          _buildMaterialTab(
+            context: context,
+            label: 'Instant',
+            count: instantJobs,
+            isActive: _activeTab == 'instant',
+            onTap: _filterInstantJobs,
+          ),
+          _buildMaterialTab(
+            context: context,
+            label: ' Scheduled',
+            count: scheduledJobs,
+            isActive: _activeTab == 'scheduled',
+            onTap: _filterScheduledJobs,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _filterInstantJobs() {
+    setState(() {
+      _activeTab = 'instant';
+      _filteredJobPosts =
+          _jobPosts?.where((job) => job['is_scheduled'] == false).toList() ??
+          [];
+    });
+  }
+
+  void _filterScheduledJobs() {
+    setState(() {
+      _activeTab = 'scheduled';
+      _filteredJobPosts =
+          _jobPosts?.where((job) => job['is_scheduled'] == true).toList() ?? [];
+    });
+  }
+
+  Widget _buildMaterialTab({
+    required BuildContext context,
+    required String label,
+    required int count,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(100),
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: isActive ? Color(0xFF007AFF) : Colors.transparent,
+            borderRadius: BorderRadius.circular(100),
+            boxShadow:
+                isActive
+                    ? [
+                      BoxShadow(
+                        color: Color(0xFF007AFF).withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ]
+                    : [],
+          ),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isActive ? Colors.white : Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: isActive ? Colors.white : Colors.grey.shade300,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      count.toString(),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color:
+                            isActive
+                                ? theme.colorScheme.primary
+                                : Colors.grey.shade700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
   Widget buildExpiredJobsList() {
     if (_isLoadingExpiredJobs) {
       return Center(
@@ -526,7 +670,7 @@ class _ExpiredJobsContentState extends State<ExpiredJobsContent> {
               ),
               const SizedBox(height: 8),
               Text(
-                _errorMessage!,
+                'Please check your internet connection and try again.',
                 style: TextStyle(
                   fontSize: 14,
                   color: Colors.grey.shade600,
@@ -726,7 +870,7 @@ class _ExpiredJobsContentState extends State<ExpiredJobsContent> {
                         job['job_date'] ?? 'N/A',
                       ),
                       _buildInfoRow(
-                        Icons.attach_money,
+                        Icons.money,
                         'Rate',
                         '£${job['hourly_rate'] ?? '0'}/hr',
                         valueColor: Colors.green.shade700,

@@ -604,7 +604,7 @@ Future<bool?> _showExitConfirmationDialog() async {
             ),
             const SizedBox(width: 10),
             Text(
-              appLanguage.get('exit_app') ?? 'Exit App',
+              appLanguage.get('Exit App') ?? 'Exit App',
               style: TextStyle(
                 color: Colors.red[600],
                 fontWeight: FontWeight.bold,
@@ -613,7 +613,7 @@ Future<bool?> _showExitConfirmationDialog() async {
           ],
         ),
         content: Text(
-          appLanguage.get('exit_confirmation') ?? 
+          appLanguage.get('Are you sure you want to exit? You will be logged out.') ?? 
           'Are you sure you want to exit? You will be logged out.',
           style: const TextStyle(fontSize: 16),
         ),

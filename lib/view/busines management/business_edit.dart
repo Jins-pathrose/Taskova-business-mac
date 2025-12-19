@@ -306,7 +306,7 @@ Future<File> _compressImage(File imageFile) async {
 
     try {
       final request = http.MultipartRequest(
-        'PUT',
+        'PATCH',
         Uri.parse('${ApiConfig.baseUrl}/api/shopkeeper/businesses/$_businessId/'),
       );
 

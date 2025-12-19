@@ -89,6 +89,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 personalProfile['email'] ?? prefs.getString('user_email') ?? '';
             _phoneNumber = personalProfile['phone_number'] ?? '';
             _profilePicture = personalProfile['profile_picture'];
+            print('Profile Picture URL: $_profilePicture');
 
             if (data['businesses'] != null && data['businesses'] is List) {
               _businesses = List<Map<String, dynamic>>.from(data['businesses']);

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:animated_notch_bottom_bar/animated_notch_bottom_bar/animated_notch_bottom_bar.dart';
 import 'package:jithin/Model/Notifications/notification_service.dart';
+import 'package:jithin/view/Jobpost/job_manage.dart';
 import 'package:jithin/view/dashboard.dart';
 import 'package:jithin/view/my_profile.dart';
 
@@ -15,16 +16,36 @@ class HomePageWithBottomNav extends StatefulWidget {
 }
 
 class _HomePageWithBottomNavState extends State<HomePageWithBottomNav> {
-  final _pageController = PageController(initialPage: 0);
-  final _controller = NotchBottomBarController(index: 0);
-  final NotificationService _notificationService = NotificationService(); // Add this
+  final PageController _pageController = PageController(initialPage: 1);
+  final NotificationService _notificationService = NotificationService();
 
-  int _currentIndex = 0;
+  int _currentIndex = 1; // Start with middle page (Dashboard)
 
-  // Your existing pages
+  // Your pages
   final List<Widget> _pages = [
+    JobManagementPage(),
     Dashboard(),
     ProfilePage(),
+  ];
+
+  // Page names
+  final List<String> _pageNames = [
+    'My Jobs',
+    'Create Job',
+    'Profile',
+  ];
+
+  // Icons
+  final List<IconData> _selectedIcons = [
+    Icons.list_alt,
+    Icons.library_add,
+    Icons.person,
+  ];
+
+  final List<IconData> _unselectedIcons = [
+    Icons.list_alt_outlined,
+    Icons.library_add_outlined,
+    Icons.person_outline,
   ];
 
   @override
@@ -36,12 +57,11 @@ class _HomePageWithBottomNavState extends State<HomePageWithBottomNav> {
   @override
   void dispose() {
     _pageController.dispose();
-    _notificationService.stopNotificationService(); // Stop service when disposed
+    _notificationService.stopNotificationService();
     super.dispose();
   }
 
   void _startNotificationService() {
-    // Start notification service when home page loads
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _notificationService.startNotificationService();
     });
@@ -49,12 +69,11 @@ class _HomePageWithBottomNavState extends State<HomePageWithBottomNav> {
 
   // Handle back button
   Future<bool> _onWillPop() async {
-    if (_currentIndex != 0) {
-      _pageController.animateToPage(
-        0,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
+    if (_currentIndex != 1) { // If not on dashboard, go to dashboard
+      setState(() {
+        _currentIndex = 1;
+      });
+      _pageController.jumpToPage(1);
       return false;
     }
     return true;
@@ -70,59 +89,86 @@ class _HomePageWithBottomNavState extends State<HomePageWithBottomNav> {
           physics: const NeverScrollableScrollPhysics(),
           children: _pages,
         ),
-        extendBody: true,
-        bottomNavigationBar: AnimatedNotchBottomBar(
-          notchBottomBarController: _controller,
-          color: Colors.white,
-          showLabel: true,
-          textOverflow: TextOverflow.visible,
-          maxLine: 1,
-          shadowElevation: 5,
-          kBottomRadius: 28.0,
-          notchColor: const Color(0xFF2196F3),
-          elevation: 8,
-          bottomBarWidth: 500,
-          showShadow: true,
-          durationInMilliSeconds: 300,
-          itemLabelStyle: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-          bottomBarItems: const [
-            BottomBarItem(
-              inActiveItem: Icon(
-                Icons.home_outlined,
-                color: Colors.grey,
-              ),
-              activeItem: Icon(
-                Icons.home,
-                color: Colors.white,
-              ),
-              itemLabel: 'Home',
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
             ),
-            BottomBarItem(
-              inActiveItem: Icon(
-                Icons.person_outline,
-                color: Colors.grey,
+            color: Colors.black,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 8,
+                offset: const Offset(0, -2),
               ),
-              activeItem: Icon(
-                Icons.person,
-                color: Colors.white,
+            ],
+          ),
+          child: SafeArea(
+            child: Container(
+              height: 65,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: List.generate(
+                  _pages.length,
+                  (index) => _buildNavItem(index),
+                ),
               ),
-              itemLabel: 'Profile',
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(int index) {
+    final isSelected = _currentIndex == index;
+    
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _currentIndex = index;
+        });
+        _pageController.jumpToPage(index);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected 
+              ? Colors.white.withOpacity(0.15)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? _selectedIcons[index] : _unselectedIcons[index],
+              color: isSelected 
+                  ? Colors.white
+                  : Colors.white.withOpacity(0.6),
+              size: 26,
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeInOut,
+              child: isSelected
+                  ? Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        _pageNames[index],
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ),
           ],
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-            _pageController.animateToPage(
-              index,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOut,
-            );
-          },
-          kIconSize: 24.0,
         ),
       ),
     );

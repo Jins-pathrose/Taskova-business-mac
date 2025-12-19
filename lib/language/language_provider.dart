@@ -24,11 +24,11 @@ class AppLanguage extends ChangeNotifier {
   // List of supported languages
   final List<Map<String, String>> supportedLanguages = [
     {'code': 'en', 'name': 'English', 'nativeName': 'English'},
-    {'code': 'hi', 'name': 'Hindi', 'nativeName': 'हिन्दी'},
-    {'code': 'pl', 'name': 'Polish', 'nativeName': 'Polski'},
-    {'code': 'bn', 'name': 'Bengali', 'nativeName': 'বাংলা'},
-    {'code': 'ro', 'name': 'Romanian', 'nativeName': 'Română'},
-    {'code': 'de', 'name': 'German', 'nativeName': 'Deutsch'},
+    {'code': 'en', 'name': 'Hindi', 'nativeName': 'हिन्दी'},
+    {'code': 'en', 'name': 'Polish', 'nativeName': 'Polski'},
+    {'code': 'en', 'name': 'Bengali', 'nativeName': 'বাংলা'},
+    {'code': 'en', 'name': 'Romanian', 'nativeName': 'Română'},
+    {'code': 'en', 'name': 'German', 'nativeName': 'Deutsch'},
   ];
 
   // Default strings (English)
