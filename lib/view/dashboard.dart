@@ -15,7 +15,6 @@ import 'package:jithin/view/Jobpost/subscription.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
 
@@ -58,18 +57,67 @@ class _DashboardState extends State<Dashboard> with TickerProviderStateMixin {
       'Authorization': 'Bearer $_token',
     };
   }
-bool _isIOS() {
-  try {
-    // Check if Platform is available (might not be available on web)
-    if (kIsWeb) return false; // Web is not iOS
-    
-    // For mobile platforms
-    return Platform.isIOS;
-  } catch (e) {
-    // If Platform is not available (web), return false
-    return false;
+
+  bool _isIOS() {
+    try {
+      // Check if Platform is available (might not be available on web)
+      if (kIsWeb) return false; // Web is not iOS
+
+      // For mobile platforms
+      return Platform.isIOS;
+    } catch (e) {
+      // If Platform is not available (web), return false
+      return false;
+    }
   }
-}
+
+  Future<void> _sendSubscriptionRequest(BuildContext context) async {
+    final url = Uri.parse(
+      'https://taskova.co.uk/api/ios/subscription-request/',
+    );
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _token = prefs.getString('access_token') ?? '';
+      final response = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $_token',
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        Navigator.of(context).pop(); // close dialog
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Request sent successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        Navigator.of(context).pop();
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to send request (${response.statusCode})'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      Navigator.of(context).pop();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Network error: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   // Add this method to check subscription and proceed
   Future<void> _checkSubscriptionAndProceed() async {
     final jobLimits = await _checkInstantJobPostingLimits();
@@ -87,93 +135,82 @@ bool _isIOS() {
     }
 
     if (limitPlanType == 'NONE') {
-      if (mounted) {
-  final shouldNavigate = await showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        title: Text(
-          'Access Restricted',
-          style: TextStyle(color: Colors.black87),
-        ),
-        content: Text(
-          message ??
-              'Your account does not currently have access to this feature.',
-          style: TextStyle(color: Colors.black87),
-        ),
-        actions: [
-          TextButton(
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF4461F2)),
-            ),
-            onPressed: () {
-              Navigator.of(context).pop(false);
-            },
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Color(0xFF4461F2),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('OK'),
-            onPressed: () {
-              Navigator.of(context).pop(true);
-            },
-          ),
-        ],
-      );
-    },
-  );
+      if (!mounted) return;
 
-  if (shouldNavigate == true) {
-    // Check if device is iOS
-    if (_isIOS()) {
-      // For iOS devices, call the iOS subscription API
-      final success = await _handleIOSSubscription();
-      
-      if (success && mounted) {
-        // Refresh subscription status and try again
-        await _checkSubscriptionAndProceed();
+      // ANDROID → Navigate to subscription plans page
+      if (Platform.isAndroid) {
+        final result = await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const SubscriptionPlansPage(),
+          ),
+        );
+
+        // Optional: handle result if needed
+        if (result == true) {
+          await _checkSubscriptionAndProceed();
+        }
+
+        return;
       }
-    } else {
-      // For Android, navigate to subscription page
-      final result = await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const SubscriptionPlansPage(),
-        ),
+
+      // macOS / iOS / others → Show dialog
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            title: const Text('Oops!', style: TextStyle(color: Colors.black87)),
+            content: const Text(
+              'Your account does not currently have access to this feature. '
+              'Please contact the administrator for assistance.',
+              style: TextStyle(color: Colors.black87),
+            ),
+            actions: [
+              TextButton(
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(color: Color(0xFF4461F2)),
+                ),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4461F2),
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Send Request'),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _sendSubscriptionRequest(context);
+                },
+              ),
+            ],
+          );
+        },
       );
-      
-      if (result == true) {
-        await _checkSubscriptionAndProceed();
-      }
-    }
-  }
-  return;
-}
+
       return;
     }
 
     if (limitPlanType == 'BASIC') {
       if (postsToday < maxDailyPosts) {
         await _publishJobPosting();
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'You have reached your daily posting limit ($maxDailyPosts). You have posted $postsToday jobs today.',
-              ),
-              backgroundColor: Colors.red,
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'You have reached your daily posting limit ($maxDailyPosts). You have posted $postsToday jobs today.',
             ),
-          );
-        }
+            backgroundColor: Colors.red,
+          ),
+        );
       }
       return;
     }
@@ -181,22 +218,20 @@ bool _isIOS() {
     if (limitPlanType == 'PREMIUM') {
       if (postsToday < maxDailyPosts) {
         await _publishJobPosting();
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'You have reached your daily posting limit ($maxDailyPosts). You have posted $postsToday jobs today.',
-              ),
-              backgroundColor: Colors.red,
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'You have reached your daily posting limit ($maxDailyPosts). You have posted $postsToday jobs today.',
             ),
-          );
-        }
+            backgroundColor: Colors.red,
+          ),
+        );
       }
       return;
     }
 
-    // Fallback for other plan types
+    // Fallback logic
     int? shopkeeperId = _shopkeeperId;
     if (shopkeeperId == null) {
       shopkeeperId = await _fetchShopkeeperProfileId();
@@ -212,172 +247,137 @@ bool _isIOS() {
       case 'TRIAL':
         await _publishJobPosting();
         break;
+
       case 'BASIC':
-        if (limitPlanType == 'BASIC' && postsToday < maxDailyPosts) {
+        if (postsToday < maxDailyPosts) {
           await _publishJobPosting();
-        } else if (limitPlanType == 'BASIC' && postsToday >= maxDailyPosts) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'You have reached your daily posting limit ($maxDailyPosts). You have posted $postsToday jobs today.',
-                ),
-                backgroundColor: Colors.red,
+        } else if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'You have reached your daily posting limit ($maxDailyPosts). You have posted $postsToday jobs today.',
               ),
-            );
-          }
-        } else {
-          await _publishJobPosting();
+              backgroundColor: Colors.red,
+            ),
+          );
         }
         break;
+
       case 'PREMIUM':
-        if (limitPlanType == 'PREMIUM' && postsToday < maxDailyPosts) {
+        if (postsToday < maxDailyPosts) {
           await _publishJobPosting();
-        } else if (limitPlanType == 'PREMIUM' && postsToday >= maxDailyPosts) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'You have reached your daily posting limit ($maxDailyPosts). You have posted $postsToday jobs today.',
-                ),
-                backgroundColor: Colors.red,
+        } else if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'You have reached your daily posting limit ($maxDailyPosts). You have posted $postsToday jobs today.',
               ),
-            );
-          }
-        } else {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  message ?? 'Unable to verify daily posting limits.',
-                ),
-                backgroundColor: Colors.orange,
-              ),
-            );
-          }
+              backgroundColor: Colors.red,
+            ),
+          );
         }
         break;
+
       default:
-        if (mounted) {
-  final shouldNavigate = await showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        title: Text(
-          'Subscription Required',
-          style: TextStyle(color: Colors.black87),
-        ),
-        content: const Text('Please subscribe to post jobs.'),
-        actions: [
-          TextButton(
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF4461F2)),
-            ),
-            onPressed: () {
-              Navigator.of(context).pop(false);
-            },
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Color(0xFF4461F2),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('OK'),
-            onPressed: () {
-              Navigator.of(context).pop(true);
-            },
-          ),
-        ],
-      );
-    },
-  );
+        if (!mounted) return;
 
-  if (shouldNavigate == true) {
-    // Check if device is iOS
-    if (_isIOS()) {
-      // For iOS devices, call the iOS subscription API
-      final success = await _handleIOSSubscription();
-      
-      if (success && mounted) {
-        // Refresh subscription status and try again
-        await _checkSubscriptionAndProceed();
-      }
-    } else {
-      // For Android, navigate to subscription page
-      final result = await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const SubscriptionPlansPage(),
-        ),
-      );
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              title: const Text(
+                'Subscription Required',
+                style: TextStyle(color: Colors.black87),
+              ),
+              content: const Text('Please subscribe to post jobs.'),
+              actions: [
+                TextButton(
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(color: Color(0xFF4461F2)),
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF4461F2),
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('OK'),
+                  onPressed: () {
+                    // Only close dialog – no navigation
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            );
+          },
+        );
 
-      if (result == true) {
-        await _checkSubscriptionAndProceed();
-      }
-    }
-  }
-}
         break;
     }
   }
-Future<bool> _handleIOSSubscription() async {
-  final prefs = await SharedPreferences.getInstance();
+
+  Future<bool> _handleIOSSubscription() async {
+    final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString('access_token') ?? '';
     print(_token);
     print('90090909090909090');
-  try {
-    setState(() {
-      _isLoading = true;
-    });
+    try {
+      setState(() {
+        _isLoading = true;
+      });
 
-    final paymentUrl = '${ApiConfig.baseUrl}/api/ios_subscribe/';
-    final uri = Uri.parse(paymentUrl);
-    
-    // Add token as query parameter if needed
-    final finalUri = Uri.parse('$paymentUrl?token=$_token');
-    
-    if (await canLaunchUrl(finalUri)) {
-      await launchUrl(
-        finalUri,
-        mode: LaunchMode.externalApplication,
-        webOnlyWindowName: '_self',
-      );
-      
-      setState(() {
-        _isLoading = false;
-      });
-      
-      return true;
-    } else {
-      setState(() {
-        _isLoading = false;
-      });
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not open payment page'),
-            backgroundColor: Colors.red,
-          ),
+      final paymentUrl = '${ApiConfig.baseUrl}/api/ios_subscribe/';
+      final uri = Uri.parse(paymentUrl);
+
+      // Add token as query parameter if needed
+      final finalUri = Uri.parse('$paymentUrl?token=$_token');
+
+      if (await canLaunchUrl(finalUri)) {
+        await launchUrl(
+          finalUri,
+          mode: LaunchMode.externalApplication,
+          webOnlyWindowName: '_self',
         );
+
+        setState(() {
+          _isLoading = false;
+        });
+
+        return true;
+      } else {
+        setState(() {
+          _isLoading = false;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Could not open payment page'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return false;
       }
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+
+      print('Error launching payment page: $e');
       return false;
     }
-  } catch (e) {
-    setState(() {
-      _isLoading = false;
-    });
-    
-    print('Error launching payment page: $e');
-    return false;
   }
-}
+
   // Add this method to check job posting limits
   Future<Map<String, dynamic>?> _checkInstantJobPostingLimits() async {
     try {
@@ -1371,75 +1371,76 @@ Future<bool> _handleIOSSubscription() async {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Welcome Back",
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.black,
-                              fontWeight: FontWeight.w500,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "Welcome Back",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.black,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                          Row(
-                            children: [
-                              Text(
-                                userName,
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(width: 6),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.blue.withOpacity(0.3),
-                                      blurRadius: 4,
-                                      offset: Offset(0, 2),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    userName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.w600,
                                     ),
-                                  ],
+                                  ),
                                 ),
-                                child: Icon(
-                                  Icons.verified,
-                                  color: Colors.blue[700],
-                                  size: 20,
+                                const SizedBox(width: 6),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.blue.withOpacity(0.3),
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Icon(
+                                    Icons.verified,
+                                    color: Colors.blue[700],
+                                    size: 20,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                      Spacer(),
+                      const SizedBox(width: 8),
                       userImage.isNotEmpty
                           ? CircleAvatar(
                             backgroundImage: NetworkImage(
-                              "https://taskova.co.uk${userImage}",
+                              "https://taskova.co.uk$userImage",
                             ),
                             radius: 25,
                           )
-                          : CircleAvatar(
-                            backgroundColor: const Color.fromARGB(
-                              255,
-                              3,
-                              127,
-                              228,
-                            ),
+                          : const CircleAvatar(
+                            backgroundColor: Color.fromARGB(255, 3, 127, 228),
                             radius: 25,
                             child: Icon(
                               Icons.person,
                               size: 22,
-                              color: const Color.fromARGB(255, 255, 255, 255),
+                              color: Colors.white,
                             ),
                           ),
-                      const SizedBox(width: 8),
                     ],
                   ),
+
                   SizedBox(height: 8),
                 ],
               ),

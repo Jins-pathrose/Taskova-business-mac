@@ -14,7 +14,6 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 
-
 class ProfileDetailFillingPage extends StatefulWidget {
   const ProfileDetailFillingPage({super.key});
 
@@ -65,72 +64,75 @@ class _ProfileDetailFillingPageState extends State<ProfileDetailFillingPage> {
   }
 
   Future<void> _pickImage() async {
-  try {
-    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
-      final File imageFile = File(image.path);
-      if (await imageFile.exists()) {
-        print("Original image selected: ${image.path}");
-        
-        // Compress the image
-        final compressedImage = await _compressImage(imageFile);
-        
-        setState(() {
-          _profileImage = compressedImage;
-        });
+    try {
+      final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+      if (image != null) {
+        final File imageFile = File(image.path);
+        if (await imageFile.exists()) {
+          print("Original image selected: ${image.path}");
+
+          // Compress the image
+          final compressedImage = await _compressImage(imageFile);
+
+          setState(() {
+            _profileImage = compressedImage;
+          });
+        } else {
+          print("Error: Selected image file does not exist at ${image.path}");
+          _showSnackbar("Selected image is invalid.", true);
+        }
       } else {
-        print("Error: Selected image file does not exist at ${image.path}");
-        _showSnackbar("Selected image is invalid.", true);
+        print("No image selected");
       }
-    } else {
-      print("No image selected");
+    } catch (e) {
+      print("Error picking image: $e");
+      _showSnackbar("Failed to pick image. Please try again.", true);
     }
-  } catch (e) {
-    print("Error picking image: $e");
-    _showSnackbar("Failed to pick image. Please try again.", true);
   }
-}
 
-Future<File> _compressImage(File imageFile) async {
-  try {
-    // Get the image file size before compression
-    final originalSize = await imageFile.length();
-    print("Original image size: ${originalSize ~/ 1024} KB");
+  Future<File> _compressImage(File imageFile) async {
+    try {
+      // Get the image file size before compression
+      final originalSize = await imageFile.length();
+      print("Original image size: ${originalSize ~/ 1024} KB");
 
-    // Compress the image
-    final compressedBytes = await FlutterImageCompress.compressWithFile(
-      imageFile.absolute.path,
-      minWidth: 800, // Maximum width
-      minHeight: 800, // Maximum height
-      quality: 70, // Quality percentage (0-100)
-      format: CompressFormat.jpeg, // Output format
-    );
+      // Compress the image
+      final compressedBytes = await FlutterImageCompress.compressWithFile(
+        imageFile.absolute.path,
+        minWidth: 800, // Maximum width
+        minHeight: 800, // Maximum height
+        quality: 70, // Quality percentage (0-100)
+        format: CompressFormat.jpeg, // Output format
+      );
 
-    if (compressedBytes != null) {
-      // Create a temporary file for the compressed image
-      final directory = await getTemporaryDirectory();
-      final compressedPath = '${directory.path}/compressed_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      final compressedFile = File(compressedPath);
-      
-      // Write compressed bytes to file
-      await compressedFile.writeAsBytes(compressedBytes);
-      
-      // Get the compressed file size
-      final compressedSize = await compressedFile.length();
-      print("Compressed image size: ${compressedSize ~/ 1024} KB");
-      print("Compression ratio: ${(compressedSize / originalSize * 100).toStringAsFixed(1)}%");
-      
-      return compressedFile;
-    } else {
-      print("Compression failed, returning original image");
+      if (compressedBytes != null) {
+        // Create a temporary file for the compressed image
+        final directory = await getTemporaryDirectory();
+        final compressedPath =
+            '${directory.path}/compressed_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        final compressedFile = File(compressedPath);
+
+        // Write compressed bytes to file
+        await compressedFile.writeAsBytes(compressedBytes);
+
+        // Get the compressed file size
+        final compressedSize = await compressedFile.length();
+        print("Compressed image size: ${compressedSize ~/ 1024} KB");
+        print(
+          "Compression ratio: ${(compressedSize / originalSize * 100).toStringAsFixed(1)}%",
+        );
+
+        return compressedFile;
+      } else {
+        print("Compression failed, returning original image");
+        return imageFile;
+      }
+    } catch (e) {
+      print("Error compressing image: $e");
+      // Return original image if compression fails
       return imageFile;
     }
-  } catch (e) {
-    print("Error compressing image: $e");
-    // Return original image if compression fails
-    return imageFile;
   }
-}
 
   void _showSnackbar(String message, bool isError) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -142,33 +144,35 @@ Future<File> _compressImage(File imageFile) async {
       ),
     );
   }
-Future<void> _clearAllDataAndExit() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    
-    // Clear all stored data
-    await prefs.remove('access_token');
-    await prefs.remove('refresh_token');
-    await prefs.remove('user_email');
-    await prefs.remove('user_name');
-    await prefs.remove('user_id');
-    await prefs.remove('user_role');
-    await prefs.remove('logged_in_email');
-    await prefs.remove('user_profile_picture'); // Add this if exists
-    
-    print("All user data cleared successfully");
-  } catch (e) {
-    print("Error clearing data: $e");
-  } finally {
-  if (Platform.isAndroid) {
-    // Android: Exit the app
-    SystemNavigator.pop();
-  } else if (Platform.isIOS) {
-    // iOS: Cannot exit — send user to LoginPage instead
-    exit(0);
+
+  Future<void> _clearAllDataAndExit() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      // Clear all stored data
+      await prefs.remove('access_token');
+      await prefs.remove('refresh_token');
+      await prefs.remove('user_email');
+      await prefs.remove('user_name');
+      await prefs.remove('user_id');
+      await prefs.remove('user_role');
+      await prefs.remove('logged_in_email');
+      await prefs.remove('user_profile_picture'); // Add this if exists
+
+      print("All user data cleared successfully");
+    } catch (e) {
+      print("Error clearing data: $e");
+    } finally {
+      if (Platform.isAndroid) {
+        // Android: Exit the app
+        SystemNavigator.pop();
+      } else if (Platform.isIOS) {
+        // iOS: Cannot exit — send user to LoginPage instead
+        exit(0);
+      }
+    }
   }
-}
-}
+
   // Updated _submitProfileDetails method to handle profile picture preservation
   Future<void> _submitProfileDetails() async {
     if (_formKey.currentState!.validate()) {
@@ -410,14 +414,18 @@ Future<void> _clearAllDataAndExit() async {
 
     return WillPopScope(
       onWillPop: () async {
-      await _clearAllDataAndExit();
-      return false; // Prevent default back behavior
-    },
+        await _clearAllDataAndExit();
+        return false; // Prevent default back behavior
+      },
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white),
+            icon: const Icon(
+              Icons.arrow_back_ios,
+              size: 20,
+              color: Colors.white,
+            ),
             onPressed: () async {
               await _clearAllDataAndExit();
             },
@@ -443,7 +451,7 @@ Future<void> _clearAllDataAndExit() async {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const SizedBox(height: 20),
-      
+
                     // Profile image picker
                     GestureDetector(
                       onTap: _pickImage,
@@ -471,7 +479,10 @@ Future<void> _clearAllDataAndExit() async {
                               decoration: BoxDecoration(
                                 color: AppColors.primaryBlue,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2),
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
                               ),
                               child: const Icon(
                                 Icons.camera_alt,
@@ -483,9 +494,9 @@ Future<void> _clearAllDataAndExit() async {
                         ],
                       ),
                     ),
-      
+
                     const SizedBox(height: 30),
-      
+
                     // Instructions text
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -495,24 +506,28 @@ Future<void> _clearAllDataAndExit() async {
                         style: TextStyle(color: Colors.grey[600], fontSize: 14),
                       ),
                     ),
-      
+
                     const SizedBox(height: 30),
-      
+
                     // Name field
                     TextFormField(
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return appLanguage.get('name_required');
                         }
+
                         String name = value.trim();
+
                         if (name.length < 2) {
                           return 'Name must be at least 2 characters';
                         }
-                        if (!RegExp(r"^[a-zA-Z\s]+$").hasMatch(name)) {
-                          return 'Name can only contain letters and spaces';
+
+                        if (name.length > 30) {
+                          return 'Name cannot exceed 30 characters';
                         }
                         return null;
                       },
+
                       controller: _nameController,
                       decoration: InputDecoration(
                         labelText: appLanguage.get('name'),
@@ -543,36 +558,42 @@ Future<void> _clearAllDataAndExit() async {
                         ),
                       ),
                     ),
-      
+
                     const SizedBox(height: 20),
-      
+
                     // Phone number field
                     TextFormField(
-                       validator: (value) {
-      if (value == null || value.trim().isEmpty) {
-        return appLanguage.get('phone_required');
-      }
-      
-      final phone = value.replaceAll(RegExp(r'\D'), ''); // Remove all non-digits
-      
-      // Valid UK mobile numbers: start with '07' (local) or '447' (international)
-      final isValidUK = (phone.startsWith('07') && phone.length == 11) ||
-                        (phone.startsWith('447') && phone.length == 12);
-      
-      if (!isValidUK) {
-        return 'Enter a valid UK mobile number';
-      }
-      
-      return null;
-        },
-      
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return appLanguage.get('phone_required');
+                        }
+
+                        final phone = value.replaceAll(
+                          RegExp(r'\D'),
+                          '',
+                        ); // Remove all non-digits
+
+                        // Valid UK mobile numbers: start with '07' (local) or '447' (international)
+                        final isValidUK =
+                            (phone.startsWith('07') && phone.length == 11) ||
+                            (phone.startsWith('447') && phone.length == 12);
+
+                        if (!isValidUK) {
+                          return 'Enter a valid UK mobile number';
+                        }
+
+                        return null;
+                      },
+
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
                         labelText: appLanguage.get('phone'),
                         hintText: '07123456789',
                         hintStyle: TextStyle(
-                          color: Colors.grey.withOpacity(0.6), // Set opacity here
+                          color: Colors.grey.withOpacity(
+                            0.6,
+                          ), // Set opacity here
                           fontSize: 14,
                         ),
                         prefixIcon: Container(
@@ -611,9 +632,9 @@ Future<void> _clearAllDataAndExit() async {
                         ),
                       ),
                     ),
-      
+
                     const SizedBox(height: 40),
-      
+
                     // Submit button
                     SizedBox(
                       width: double.infinity,
@@ -642,7 +663,7 @@ Future<void> _clearAllDataAndExit() async {
                                 ),
                       ),
                     ),
-      
+
                     const SizedBox(height: 20),
                   ],
                 ),

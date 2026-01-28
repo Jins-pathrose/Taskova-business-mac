@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 class ChatScreen extends StatefulWidget {
-   final int? chatRoomId;       // Can be passed directly
-  final int? jobRequestId;  
+  final int? chatRoomId; // Can be passed directly
+  final int? jobRequestId;
 
-  const ChatScreen({super.key, this.jobRequestId, this.chatRoomId,});
+  const ChatScreen({super.key, this.jobRequestId, this.chatRoomId});
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -19,7 +20,6 @@ class _ChatScreenState extends State<ChatScreen> {
   final String baseUrl = dotenv.env['BASE_URL'] ?? '';
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  
 
   WebSocketChannel? _channel;
   List<Map<String, dynamic>> _messages = [];
@@ -43,50 +43,49 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _initializeChat() async {
-  await _loadAuthToken();
+    await _loadAuthToken();
 
-  if (_authToken == null) {
-    setState(() {
-      _errorMessage = "Not logged in.";
-      _isLoading = false;
-    });
-    return;
+    if (_authToken == null) {
+      setState(() {
+        _errorMessage = "Not logged in.";
+        _isLoading = false;
+      });
+      return;
+    }
+
+    if (widget.chatRoomId != null) {
+      _chatRoomId = widget.chatRoomId;
+    } else if (widget.jobRequestId != null) {
+      await _fetchChatRoomFromJobRequest(widget.jobRequestId!);
+    } else {
+      setState(() {
+        _errorMessage = "ChatRoom ID or Job Request ID required.";
+        _isLoading = false;
+      });
+      return;
+    }
+
+    await _loadChatHistory();
+    _connectWebSocket();
   }
 
-  if (widget.chatRoomId != null) {
-    _chatRoomId = widget.chatRoomId;
-  } else if (widget.jobRequestId != null) {
-    await _fetchChatRoomFromJobRequest(widget.jobRequestId!);
-  } else {
-    setState(() {
-      _errorMessage = "ChatRoom ID or Job Request ID required.";
-      _isLoading = false;
-    });
-    return;
+  Future<void> _fetchChatRoomFromJobRequest(int jobRequestId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/job-requests/$jobRequestId/'),
+      headers: _getAuthHeaders(),
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      _chatRoomId = data['chat_room_id'];
+      _driverId = data['driver_id'];
+      _jobId = data['job_id'];
+    } else {
+      setState(() {
+        _errorMessage = 'Failed to get chat room for job request.';
+      });
+    }
   }
-
-  await _loadChatHistory();
-  _connectWebSocket();
-}
-
-Future<void> _fetchChatRoomFromJobRequest(int jobRequestId) async {
-  final response = await http.get(
-    Uri.parse('$baseUrl/api/job-requests/$jobRequestId/'),
-    headers: _getAuthHeaders(),
-  );
-
-  if (response.statusCode == 200) {
-    final data = json.decode(response.body);
-    _chatRoomId = data['chat_room_id'];
-    _driverId = data['driver_id'];
-    _jobId = data['job_id'];
-  } else {
-    setState(() {
-      _errorMessage = 'Failed to get chat room for job request.';
-    });
-  }
-}
-
 
   Future<void> _loadAuthToken() async {
     print('Loading auth token...');
@@ -250,44 +249,66 @@ Future<void> _fetchChatRoomFromJobRequest(int jobRequestId) async {
   }
 
   void _connectWebSocket() {
+    final token = _authToken; // IMPORTANT
+    final url = 'wss://taskova.co.uk/ws/chat/$_chatRoomId/?token=$token';
+
+    print('Connecting to WebSocket...');
+    print('WebSocket URL: $url');
+
     try {
-      _channel = WebSocketChannel.connect(
-        Uri.parse(
-          'ws://taskova.co.uk:8009/ws/chat/$_chatRoomId/?token=$_authToken',
-        ),
-      );
+      _channel = IOWebSocketChannel.connect(Uri.parse(url),        
+      headers: {
+    'Origin': 'https://taskova.co.uk',
+  },);
 
       _channel!.stream.listen(
         (data) {
-          final message = json.decode(data);
-          setState(() {
-            _messages.add(message);
-          });
-          _scrollToBottom();
+          print('Raw WebSocket data: $data');
+
+          final decoded = json.decode(data);
+
+          print('Decoded runtimeType: ${decoded.runtimeType}');
         },
         onError: (error) {
-          print('WebSocket Error: $error');
+          print('WebSocket ERROR: $error');
         },
         onDone: () {
-          print('WebSocket connection closed');
+          print('WebSocket CLOSED');
         },
       );
     } catch (e) {
-      print('WebSocket connection error: $e');
+      print('WebSocket EXCEPTION ❌: $e');
     }
   }
 
   void _sendMessage() {
-    if (_messageController.text.trim().isEmpty || _channel == null) return;
+  final text = _messageController.text.trim();
+  if (text.isEmpty || _channel == null) return;
 
-    final message = {
-      'message': _messageController.text.trim(),
-      'timestamp': DateTime.now().toIso8601String(),
-    };
+  final message = {
+    'message': text,
+    'timestamp': DateTime.now().toIso8601String(),
+    'sender': {
+      'id': _currentUserId,
+      'username': 'You',
+    },
+  };
 
-    _channel!.sink.add(json.encode(message));
-    _messageController.clear();
-  }
+  // ✅ Add immediately to UI
+  setState(() {
+    _messages.add(message);
+  });
+
+  _scrollToBottom();
+
+  // ✅ Send to backend
+  _channel!.sink.add(json.encode({
+    'message': text,
+  }));
+
+  _messageController.clear();
+}
+
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {

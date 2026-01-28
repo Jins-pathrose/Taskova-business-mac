@@ -504,6 +504,9 @@ print("Profile update response status: ${response.statusCode}");
                               if (value.trim().length < 2) {
                                 return 'Name must be at least 2 characters';
                               }
+                              if (value.trim().length > 30) {
+                                return 'Name cannot exceed 30 characters';
+                              }
                               return null;
                             },
                           ),
@@ -520,6 +523,9 @@ print("Profile update response status: ${response.statusCode}");
                               if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
                                   .hasMatch(value)) {
                                 return 'Please enter a valid email address';
+                              }
+                              if (value.trim().length > 30) {
+                                return 'Email cannot exceed 30 characters';
                               }
                               return null;
                             },

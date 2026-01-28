@@ -38,7 +38,6 @@ class _LoginState extends State<Login> {
   // Create instances of auth services
   final GoogleAuthService _googleAuthService = GoogleAuthService();
   final AppleAuthService _appleAuthService = AppleAuthService();
-  
 
   @override
   void initState() {
@@ -196,15 +195,16 @@ class _LoginState extends State<Login> {
           } else {
             print(accessToken);
             print(refreshToken);
-            print('00000000000000000000000000000000000000000000000000000000000000000000000000000000');
-           await checkAndNavigateBasedOnStatus(
-  context: context,
-  profileFillingPage: ProfileDetailFillingPage(),
-  businessFillingPage: BusinessFormPage(),
-  verificationPendingPage: VerificationPendingPage(),
-  homePage: HomePageWithBottomNav(),
-);
-
+            print(
+              '00000000000000000000000000000000000000000000000000000000000000000000000000000000',
+            );
+            await checkAndNavigateBasedOnStatus(
+              context: context,
+              profileFillingPage: ProfileDetailFillingPage(),
+              businessFillingPage: BusinessFormPage(),
+              verificationPendingPage: VerificationPendingPage(),
+              homePage: HomePageWithBottomNav(),
+            );
           }
         } else {
           setState(() {
@@ -246,6 +246,7 @@ class _LoginState extends State<Login> {
             padding: const EdgeInsets.symmetric(horizontal: 24.0),
             child: Form(
               key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -291,9 +292,9 @@ class _LoginState extends State<Login> {
                   const SizedBox(height: 20),
                   // App name
                   Image.asset(
-  'assets/taskova-logo.png',
-  height: 50, // Adjust height as needed
-),
+                    'assets/taskova-logo.png',
+                    height: 50, // Adjust height as needed
+                  ),
                   const SizedBox(height: 8),
                   // Tagline
                   Text(

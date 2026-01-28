@@ -152,7 +152,7 @@ class AppleAuthService {
         if (isNewUser) {
           Navigator.pushAndRemoveUntil(
             context,
-            MaterialPageRoute(builder: (context) => Registration()),
+            MaterialPageRoute(builder: (context) => ProfileDetailFillingPage()),
             (Route<dynamic> route) => false,
           );
         } else {

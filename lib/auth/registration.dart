@@ -21,6 +21,7 @@ class _RegistrationState extends State<Registration> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final TextEditingController _confirmPass = TextEditingController();
+bool _visibleConfirmPassword = false;
 
   bool _visiblePassword = false;
   bool _isLoading = false;
@@ -139,6 +140,7 @@ class _RegistrationState extends State<Registration> {
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     validator: validateEmail,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: InputDecoration(
                       hintText: appLanguage.get('_email'),
                       prefixIcon: const Icon(
@@ -180,6 +182,7 @@ class _RegistrationState extends State<Registration> {
                     controller: _passwordController,
                     obscureText: !_visiblePassword,
                     validator: validatePassword,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: InputDecoration(
                       hintText: appLanguage.get('password_hint'),
                       prefixIcon: const Icon(
@@ -232,21 +235,35 @@ class _RegistrationState extends State<Registration> {
                   // Confirm Password field
                   TextFormField(
                     controller: _confirmPass,
-                    obscureText: true,
+                    obscureText: !_visibleConfirmPassword,
                     validator: (val) {
                       if (val == null || val.isEmpty) {
-                        return appLanguage.get('confirm_password_is_required');
+                        return appLanguage.get('Confirm password is required');
                       }
                       if (val != _passwordController.text) {
-                        return appLanguage.get('password_do_not_match');
+                        return appLanguage.get('Password do not match');
                       }
                       return null;
                     },
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: InputDecoration(
                       hintText: appLanguage.get('confirm_password'),
                       prefixIcon: const Icon(
                         Icons.lock_outline,
                         color: AppColors.secondaryBlue,
+                      ),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _visibleConfirmPassword
+                              ? Icons.visibility
+                              : Icons.visibility_off,
+                          color: AppColors.secondaryBlue,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _visibleConfirmPassword = !_visibleConfirmPassword;
+                          });
+                        },
                       ),
                       filled: true,
                       fillColor: Colors.grey[50],
